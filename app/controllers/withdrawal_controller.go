@@ -32,21 +32,21 @@ func NewWithdrawalController(db *gorm.DB) *WithdrawalController {
 // Memeriksa ID transaksi.
 func parseWithdrawalID(id string) (uint, error) {
 	value, err := strconv.ParseUint(id, 10, 64)
-
 	if err != nil || value == 0 {
 		return 0, errors.New("ID withdrawal tidak valid")
 	}
-
 	return uint(value), nil
 }
 
-// Mengunci data nasabah agar pemeriksaan saldo
-// tetap konsisten ketika transaksi berlangsung.
+// Mengunci data nasabah agar pemeriksaan saldo konsisten.
 func lockWithdrawalCustomers(tx *gorm.DB, ids ...uint) error {
 	unique := make(map[uint]bool)
-	var customerIDs []uint
+	customerIDs := make([]uint, 0, len(ids))
 
 	for _, id := range ids {
+		if id == 0 {
+			return errors.New("ID nasabah tidak valid")
+		}
 		if !unique[id] {
 			unique[id] = true
 			customerIDs = append(customerIDs, id)
@@ -70,7 +70,7 @@ func lockWithdrawalCustomers(tx *gorm.DB, ids ...uint) error {
 	return nil
 }
 
-// Menghitung saldo nasabah berdasarkan transaksi.
+// Menghitung saldo nasabah berdasarkan seluruh transaksi.
 func getCustomerBalance(db *gorm.DB, customerID uint) (int64, error) {
 	var totalDeposit int64
 	var totalWithdrawal int64
@@ -107,7 +107,6 @@ func (wc *WithdrawalController) Index(c fiber.Ctx) error {
 	query := wc.DB.Model(&models.Withdrawal{})
 
 	var total int64
-
 	if err := query.Count(&total).Error; err != nil {
 		return resources.Failure(c, 500, "Gagal menghitung transaksi withdrawal", nil)
 	}
@@ -178,6 +177,14 @@ func (wc *WithdrawalController) Store(c fiber.Ctx) error {
 		return resources.Failure(c, 422, "Validasi withdrawal gagal", nil)
 	}
 
+	if req.CustomerID == 0 {
+		return resources.Failure(c, 422, "ID nasabah harus lebih dari 0", nil)
+	}
+
+	if req.Nominal <= 0 {
+		return resources.Failure(c, 422, "Nominal penarikan harus lebih dari 0", nil)
+	}
+
 	tanggal, err := time.Parse("2006-01-02", req.Tanggal)
 	if err != nil {
 		return resources.Failure(c, 422, "Format tanggal harus YYYY-MM-DD", nil)
@@ -190,7 +197,7 @@ func (wc *WithdrawalController) Store(c fiber.Ctx) error {
 	}
 
 	if err := lockWithdrawalCustomers(tx, req.CustomerID); err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resources.Failure(c, 404, "Nasabah tidak ditemukan", nil)
@@ -201,12 +208,13 @@ func (wc *WithdrawalController) Store(c fiber.Ctx) error {
 
 	saldo, err := getCustomerBalance(tx, req.CustomerID)
 	if err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 		return resources.Failure(c, 500, "Gagal menghitung saldo nasabah", nil)
 	}
 
 	if req.Nominal > saldo {
-		tx.Rollback()
+		_ = tx.Rollback().Error
+
 		return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 			"saldo_tersedia": saldo,
 			"nominal":        req.Nominal,
@@ -221,7 +229,7 @@ func (wc *WithdrawalController) Store(c fiber.Ctx) error {
 	}
 
 	if err := tx.Create(&withdrawal).Error; err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 		return resources.Failure(c, 500, "Gagal menyimpan transaksi withdrawal", nil)
 	}
 
@@ -254,6 +262,14 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 		return resources.Failure(c, 422, "Validasi withdrawal gagal", nil)
 	}
 
+	if req.CustomerID == 0 {
+		return resources.Failure(c, 422, "ID nasabah harus lebih dari 0", nil)
+	}
+
+	if req.Nominal <= 0 {
+		return resources.Failure(c, 422, "Nominal penarikan harus lebih dari 0", nil)
+	}
+
 	tanggal, err := time.Parse("2006-01-02", req.Tanggal)
 	if err != nil {
 		return resources.Failure(c, 422, "Format tanggal harus YYYY-MM-DD", nil)
@@ -271,7 +287,7 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		First(&withdrawal, id).Error; err != nil {
 
-		tx.Rollback()
+		_ = tx.Rollback().Error
 
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resources.Failure(c, 404, "Transaksi withdrawal tidak ditemukan", nil)
@@ -281,7 +297,7 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 	}
 
 	if err := lockWithdrawalCustomers(tx, withdrawal.CustomerID, req.CustomerID); err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resources.Failure(c, 404, "Nasabah tidak ditemukan", nil)
@@ -292,18 +308,19 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 
 	saldo, err := getCustomerBalance(tx, req.CustomerID)
 	if err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 		return resources.Failure(c, 500, "Gagal menghitung saldo nasabah", nil)
 	}
 
-	// Saldo transaksi lama dikembalikan dalam
-	// perhitungan jika nasabahnya tetap sama.
+	// Mengembalikan nominal transaksi lama ke perhitungan
+	// jika transaksi tetap menggunakan nasabah yang sama.
 	if withdrawal.CustomerID == req.CustomerID {
 		saldo += withdrawal.Nominal
 	}
 
 	if req.Nominal > saldo {
-		tx.Rollback()
+		_ = tx.Rollback().Error
+
 		return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 			"saldo_tersedia": saldo,
 			"nominal":        req.Nominal,
@@ -318,7 +335,7 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 	}
 
 	if err := tx.Model(&withdrawal).Updates(updates).Error; err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 		return resources.Failure(c, 500, "Gagal memperbarui transaksi withdrawal", nil)
 	}
 
@@ -355,11 +372,28 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		return resources.Failure(c, 422, "Validasi withdrawal gagal", nil)
 	}
 
+	if req.CustomerID != nil && *req.CustomerID == 0 {
+		return resources.Failure(c, 422, "ID nasabah harus lebih dari 0", nil)
+	}
+
+	if req.Nominal != nil && *req.Nominal <= 0 {
+		return resources.Failure(c, 422, "Nominal penarikan harus lebih dari 0", nil)
+	}
+
 	if req.CustomerID == nil &&
 		req.Nominal == nil &&
 		req.Tanggal == nil &&
 		req.Keterangan == nil {
 		return resources.Failure(c, 422, "Minimal satu field harus diperbarui", nil)
+	}
+
+	var parsedTanggal time.Time
+
+	if req.Tanggal != nil {
+		parsedTanggal, err = time.Parse("2006-01-02", *req.Tanggal)
+		if err != nil {
+			return resources.Failure(c, 422, "Format tanggal harus YYYY-MM-DD", nil)
+		}
 	}
 
 	tx := wc.DB.Begin()
@@ -374,7 +408,7 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		First(&withdrawal, id).Error; err != nil {
 
-		tx.Rollback()
+		_ = tx.Rollback().Error
 
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resources.Failure(c, 404, "Transaksi withdrawal tidak ditemukan", nil)
@@ -394,10 +428,10 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		newNominal = *req.Nominal
 	}
 
-	// Saldo diperiksa kembali jika nominal atau nasabah berubah.
+	// Saldo diperiksa kembali jika nasabah atau nominal berubah.
 	if req.CustomerID != nil || req.Nominal != nil {
 		if err := lockWithdrawalCustomers(tx, withdrawal.CustomerID, newCustomerID); err != nil {
-			tx.Rollback()
+			_ = tx.Rollback().Error
 
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return resources.Failure(c, 404, "Nasabah tidak ditemukan", nil)
@@ -408,7 +442,7 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 
 		saldo, err := getCustomerBalance(tx, newCustomerID)
 		if err != nil {
-			tx.Rollback()
+			_ = tx.Rollback().Error
 			return resources.Failure(c, 500, "Gagal menghitung saldo nasabah", nil)
 		}
 
@@ -417,7 +451,8 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		}
 
 		if newNominal > saldo {
-			tx.Rollback()
+			_ = tx.Rollback().Error
+
 			return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 				"saldo_tersedia": saldo,
 				"nominal":        newNominal,
@@ -436,13 +471,7 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 	}
 
 	if req.Tanggal != nil {
-		tanggal, err := time.Parse("2006-01-02", *req.Tanggal)
-		if err != nil {
-			tx.Rollback()
-			return resources.Failure(c, 422, "Format tanggal harus YYYY-MM-DD", nil)
-		}
-
-		updates["tanggal"] = tanggal
+		updates["tanggal"] = parsedTanggal
 	}
 
 	if req.Keterangan != nil {
@@ -450,7 +479,7 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 	}
 
 	if err := tx.Model(&withdrawal).Updates(updates).Error; err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 		return resources.Failure(c, 500, "Gagal memperbarui transaksi withdrawal", nil)
 	}
 
@@ -489,7 +518,7 @@ func (wc *WithdrawalController) Destroy(c fiber.Ctx) error {
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		First(&withdrawal, id).Error; err != nil {
 
-		tx.Rollback()
+		_ = tx.Rollback().Error
 
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resources.Failure(c, 404, "Transaksi withdrawal tidak ditemukan", nil)
@@ -498,8 +527,19 @@ func (wc *WithdrawalController) Destroy(c fiber.Ctx) error {
 		return resources.Failure(c, 500, "Gagal mengambil transaksi withdrawal", nil)
 	}
 
+	// Mengunci nasabah sebelum menghapus transaksi.
+	if err := lockWithdrawalCustomers(tx, withdrawal.CustomerID); err != nil {
+		_ = tx.Rollback().Error
+
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return resources.Failure(c, 404, "Nasabah tidak ditemukan", nil)
+		}
+
+		return resources.Failure(c, 500, "Gagal memeriksa nasabah", nil)
+	}
+
 	if err := tx.Delete(&withdrawal).Error; err != nil {
-		tx.Rollback()
+		_ = tx.Rollback().Error
 		return resources.Failure(c, 500, "Gagal menghapus transaksi withdrawal", nil)
 	}
 
