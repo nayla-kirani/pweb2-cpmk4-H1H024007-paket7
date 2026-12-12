@@ -151,6 +151,15 @@ func (dc *DepositController) Store(c fiber.Ctx) error {
 		return resources.Failure(c, 500, "Gagal memeriksa jenis sampah", nil)
 	}
 
+	if wasteType.HargaPerKg <= 0 {
+		return resources.Failure(
+			c,
+			422,
+			"Harga per kg jenis sampah harus lebih dari 0",
+			nil,
+		)
+	}
+
 	tanggal, err := time.Parse("2006-01-02", req.Tanggal)
 	if err != nil {
 		return resources.Failure(c, 422, "Format tanggal harus YYYY-MM-DD", nil)
@@ -221,6 +230,15 @@ func (dc *DepositController) Update(c fiber.Ctx) error {
 			return resources.Failure(c, 404, "Jenis sampah tidak ditemukan", nil)
 		}
 		return resources.Failure(c, 500, "Gagal memeriksa jenis sampah", nil)
+	}
+
+	if wasteType.HargaPerKg <= 0 {
+		return resources.Failure(
+			c,
+			422,
+			"Harga per kg jenis sampah harus lebih dari 0",
+			nil,
+		)
 	}
 
 	tanggal, err := time.Parse("2006-01-02", req.Tanggal)
@@ -322,6 +340,15 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 	}
 
 	if req.WasteTypeID != nil || req.BeratKg != nil {
+		if newHarga <= 0 {
+			return resources.Failure(
+				c,
+				422,
+				"Harga per kg jenis sampah harus lebih dari 0",
+				nil,
+			)
+		}
+
 		updates["harga_per_kg"] = newHarga
 		updates["total"] = calculateDepositTotal(newBerat, newHarga)
 	}
