@@ -281,11 +281,7 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 	}
 
 	var deposit models.Deposit
-
-	if err := dc.DB.
-		Preload("WasteType").
-		First(&deposit, id).Error; err != nil {
-
+	if err := dc.DB.First(&deposit, id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return resources.Failure(c, 404, "Transaksi deposit tidak ditemukan", nil)
 		}
@@ -293,7 +289,6 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 	}
 
 	var req requests.DepositPatchRequest
-
 	if err := c.Bind().Body(&req); err != nil {
 		return resources.Failure(c, 400, "Format JSON tidak valid", nil)
 	}
@@ -306,15 +301,13 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 
 	if req.CustomerID != nil {
 		var customer models.Customer
-
 		if err := dc.DB.First(&customer, *req.CustomerID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return resources.Failure(c, 404, "Nasabah tidak ditemukan", nil)
 			}
 			return resources.Failure(c, 500, "Gagal memeriksa nasabah", nil)
 		}
-
-		updates["customer_id"] = *req.CustomerID
+		updates["customer_id"] = customer.ID
 	}
 
 	newHarga := deposit.HargaPerKg
@@ -322,7 +315,6 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 
 	if req.WasteTypeID != nil {
 		var wasteType models.WasteType
-
 		if err := dc.DB.First(&wasteType, *req.WasteTypeID).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return resources.Failure(c, 404, "Jenis sampah tidak ditemukan", nil)
@@ -330,8 +322,17 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 			return resources.Failure(c, 500, "Gagal memeriksa jenis sampah", nil)
 		}
 
+		if wasteType.HargaPerKg <= 0 {
+			return resources.Failure(
+				c,
+				422,
+				"Harga per kg jenis sampah harus lebih dari 0",
+				nil,
+			)
+		}
+
 		newHarga = wasteType.HargaPerKg
-		updates["waste_type_id"] = *req.WasteTypeID
+		updates["waste_type_id"] = wasteType.ID
 	}
 
 	if req.BeratKg != nil {
@@ -339,6 +340,7 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 		updates["berat_kg"] = newBerat
 	}
 
+	// Jika jenis sampah atau berat berubah, hitung ulang harga dan total.
 	if req.WasteTypeID != nil || req.BeratKg != nil {
 		if newHarga <= 0 {
 			return resources.Failure(
@@ -369,20 +371,30 @@ func (dc *DepositController) Patch(c fiber.Ctx) error {
 		return resources.Failure(c, 422, "Minimal satu field harus diperbarui", nil)
 	}
 
-	if err := dc.DB.Model(&deposit).Updates(updates).Error; err != nil {
+	// Perbarui langsung tabel deposits berdasarkan ID transaksi.
+	result := dc.DB.Table("deposits").
+		Where("id = ?", id).
+		Updates(updates)
+
+	if result.Error != nil {
 		return resources.Failure(c, 500, "Gagal memperbarui transaksi deposit", nil)
 	}
 
+	// Ambil ulang data dari database agar respons berisi nilai terbaru.
+	var updatedDeposit models.Deposit
 	if err := dc.DB.
 		Preload("Customer").
 		Preload("WasteType").
-		First(&deposit, id).Error; err != nil {
+		First(&updatedDeposit, id).Error; err != nil {
 		return resources.Failure(c, 500, "Gagal mengambil data terbaru", nil)
 	}
 
 	return resources.Success(
-		c, 200, "Transaksi deposit berhasil diperbarui",
-		deposit, nil,
+		c,
+		200,
+		"Transaksi deposit berhasil diperbarui",
+		updatedDeposit,
+		nil,
 	)
 }
 
