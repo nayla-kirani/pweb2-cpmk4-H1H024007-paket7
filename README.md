@@ -341,23 +341,24 @@ Pengujian manual dilakukan menggunakan Postman.
 | Pagination mutasi                 | Berhasil         |
 | Mengakses data yang telah dihapus | 404 Not Found    |
 
-### Pemeriksaan Kompilasi
+### Pemeriksaan Otomatis
+
+Pengujian otomatis dilakukan menggunakan Go Testing Framework dengan menjalankan perintah:
 
 ```bash
-go test ./...
+go test ./... -v
 ```
 
-Seluruh package berhasil dikompilasi tanpa error.
-Pengujian otomatis masih perlu ditambahkan.
+Pengujian otomatis pada package controllers mencakup enam skenario, yaitu:
 
-## Keamanan Sistem
+1. Perhitungan total deposit.
+2. Perhitungan total deposit dengan berat desimal.
+3. Validasi ID deposit yang valid.
+4. Validasi ID deposit yang tidak valid.
+5. Validasi ID withdrawal yang valid.
+6. Validasi ID withdrawal yang tidak valid.
 
-- Password hashing menggunakan bcrypt.
-- Autentikasi JWT pada endpoint yang diproteksi.
-- Validasi data sebelum diproses.
-- Pengelolaan konfigurasi menggunakan environment.
-- File .env dikecualikan melalui .gitignore.
-- Foreign key untuk menjaga integritas relasi database.
+Seluruh enam skenario pengujian berhasil dijalankan dengan status PASS. Package lainnya berhasil diproses tanpa kesalahan kompilasi.
 
 ## Repository
 
