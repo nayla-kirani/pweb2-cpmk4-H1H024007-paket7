@@ -273,7 +273,7 @@ Total withdrawal = Rp5.000
 Saldo akhir      = Rp20.000
 ```
 
-Sistem melakukan validasi saldo sebelum transaksi penarikan diproses. Penarikan yang melebihi saldo tersedia akan ditolak dengan respons HTTP 409 Conflict.
+Sistem melakukan validasi saldo sebelum transaksi penarikan diproses. Penarikan yang melebihi saldo tersedia akan ditolak dengan respons HTTP 422 Unprocessable Entity.
 
 ### Riwayat Mutasi
 
@@ -286,6 +286,20 @@ Contoh pagination:
 ```http
 GET /api/v1/customers?page=1&per_page=10
 ```
+
+Contoh filter transaksi deposit berdasarkan nasabah dan tanggal:
+
+```http
+GET /api/v1/deposits?customer_id=1&dari=2026-12-01&sampai=2026-12-31
+```
+
+Parameter filter deposit:
+- `customer_id`: ID nasabah (opsional).
+- `dari`: tanggal awal dengan format YYYY-MM-DD (opsional).
+- `sampai`: tanggal akhir dengan format YYYY-MM-DD (opsional).
+- Jika format tanggal salah atau tanggal awal melewati tanggal akhir, API mengembalikan HTTP 422.
+
+Detail nasabah pada `GET /api/v1/customers/:id` juga menyertakan field `saldo`, yang dihitung dari total deposit dikurangi total penarikan.
 
 Contoh pencarian jenis sampah:
 
@@ -315,7 +329,7 @@ GET /api/v1/customers/2/mutations?page=1&per_page=10
 | 400 Bad Request           | Format request tidak valid                     |
 | 401 Unauthorized          | Autentikasi tidak valid                        |
 | 404 Not Found             | Data tidak ditemukan                           |
-| 409 Conflict              | Konflik, duplikasi, atau saldo tidak mencukupi |
+| 409 Conflict              | Konflik atau duplikasi data                  |
 | 422 Unprocessable Entity  | Validasi gagal                                 |
 | 500 Internal Server Error | Kesalahan internal server                      |
 
