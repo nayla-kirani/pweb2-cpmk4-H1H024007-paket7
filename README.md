@@ -322,6 +322,10 @@ GET /api/v1/customers/2/mutations?page=1&per_page=10
 | 422 Unprocessable Entity  | Validasi gagal              |
 | 500 Internal Server Error | Kesalahan internal server   |
 
+## Bukti Pengujian
+
+Dokumentasi hasil pengujian Postman dan tangkapan layar dapat dilihat pada [docs/testing-results.md](docs/testing-results.md).
+
 ## Pengujian API
 
 Pengujian manual dilakukan menggunakan Postman.
