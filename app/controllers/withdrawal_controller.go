@@ -29,7 +29,6 @@ func NewWithdrawalController(db *gorm.DB) *WithdrawalController {
 	}
 }
 
-// Memeriksa ID transaksi.
 func parseWithdrawalID(id string) (uint, error) {
 	value, err := strconv.ParseUint(id, 10, 64)
 	if err != nil || value == 0 {
@@ -38,7 +37,6 @@ func parseWithdrawalID(id string) (uint, error) {
 	return uint(value), nil
 }
 
-// Mengunci data nasabah agar pemeriksaan saldo konsisten.
 func lockWithdrawalCustomers(tx *gorm.DB, ids ...uint) error {
 	unique := make(map[uint]bool)
 	customerIDs := make([]uint, 0, len(ids))
@@ -70,7 +68,6 @@ func lockWithdrawalCustomers(tx *gorm.DB, ids ...uint) error {
 	return nil
 }
 
-// Menghitung saldo nasabah berdasarkan seluruh transaksi.
 func getCustomerBalance(db *gorm.DB, customerID uint) (int64, error) {
 	var totalDeposit int64
 	var totalWithdrawal int64
@@ -215,7 +212,7 @@ func (wc *WithdrawalController) Store(c fiber.Ctx) error {
 	if req.Nominal > saldo {
 		_ = tx.Rollback().Error
 
-		return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
+		return resources.Failure(c, 409, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 			"saldo_tersedia": saldo,
 			"nominal":        req.Nominal,
 		})
@@ -312,8 +309,6 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 		return resources.Failure(c, 500, "Gagal menghitung saldo nasabah", nil)
 	}
 
-	// Mengembalikan nominal transaksi lama ke perhitungan
-	// jika transaksi tetap menggunakan nasabah yang sama.
 	if withdrawal.CustomerID == req.CustomerID {
 		saldo += withdrawal.Nominal
 	}
@@ -321,7 +316,7 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 	if req.Nominal > saldo {
 		_ = tx.Rollback().Error
 
-		return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
+		return resources.Failure(c, 409, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 			"saldo_tersedia": saldo,
 			"nominal":        req.Nominal,
 		})
@@ -428,7 +423,6 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		newNominal = *req.Nominal
 	}
 
-	// Saldo diperiksa kembali jika nasabah atau nominal berubah.
 	if req.CustomerID != nil || req.Nominal != nil {
 		if err := lockWithdrawalCustomers(tx, withdrawal.CustomerID, newCustomerID); err != nil {
 			_ = tx.Rollback().Error
@@ -453,7 +447,7 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		if newNominal > saldo {
 			_ = tx.Rollback().Error
 
-			return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
+			return resources.Failure(c, 409, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 				"saldo_tersedia": saldo,
 				"nominal":        newNominal,
 			})
@@ -527,7 +521,6 @@ func (wc *WithdrawalController) Destroy(c fiber.Ctx) error {
 		return resources.Failure(c, 500, "Gagal mengambil transaksi withdrawal", nil)
 	}
 
-	// Mengunci nasabah sebelum menghapus transaksi.
 	if err := lockWithdrawalCustomers(tx, withdrawal.CustomerID); err != nil {
 		_ = tx.Rollback().Error
 
