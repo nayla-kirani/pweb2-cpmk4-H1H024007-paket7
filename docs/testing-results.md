@@ -19,7 +19,8 @@ Berkas [postman-test-evidence.webp](./screenshots/postman-test-evidence.webp) be
 ## Catatan
 
 - Bukti ini berasal dari screenshot pengujian Postman pada 16 Desember 2026.
-- Skenario penarikan melebihi saldo memperlihatkan sistem menolak transaksi dengan pesan saldo tidak mencukupi.
+- Skenario penarikan melebihi saldo harus mengembalikan HTTP 422 Unprocessable Entity dan transaksi tidak boleh tersimpan.
+- Pengujian lanjutan setelah revisi perlu dijalankan kembali secara lokal untuk memastikan respons terbaru.
 - Tangkapan layar komposit dipakai untuk memudahkan peninjauan; screenshot aslinya tetap tersimpan pada percakapan.
 - Token autentikasi tidak dicantumkan dalam dokumentasi ini. Gunakan token lokal melalui environment Postman saat menguji endpoint yang memerlukan autentikasi.
 - Pengujian pada alamat `localhost` hanya membuktikan hasil pada lingkungan pengembangan lokal, bukan bahwa API telah di-deploy ke server publik.
