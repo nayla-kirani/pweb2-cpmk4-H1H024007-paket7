@@ -103,7 +103,17 @@ paths:
       security: []
       responses:
         "200":
-          description: Detail nasabah
+          description: Detail nasabah beserta saldo terkini
+          content:
+            application/json:
+              example:
+                success: true
+                message: Detail nasabah berhasil diambil
+                data:
+                  id: 1
+                  no_rekening: BS-0001
+                  nama: Contoh Nasabah
+                  saldo: 25000
         "404":
           description: Nasabah tidak ditemukan
     put:
@@ -271,9 +281,32 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/PerPage"
+        - name: customer_id
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+          description: Filter berdasarkan ID nasabah
+        - name: dari
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Tanggal awal transaksi (YYYY-MM-DD)
+        - name: sampai
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Tanggal akhir transaksi (YYYY-MM-DD)
       responses:
         "200":
-          description: Daftar transaksi deposit
+          description: Daftar transaksi deposit sesuai filter
+        "422":
+          description: Parameter filter tidak valid
     post:
       tags: [Deposits]
       summary: Menambahkan transaksi deposit
@@ -372,7 +405,7 @@ paths:
           description: Format request tidak valid
         "401":
           description: Token tidak valid atau tidak tersedia
-        "409":
+        "422":
           description: Saldo tidak mencukupi untuk penarikan
         "422":
           description: Validasi withdrawal gagal
@@ -404,7 +437,7 @@ paths:
           description: Token tidak valid atau tidak tersedia
         "404":
           description: Withdrawal tidak ditemukan
-        "409":
+        "422":
           description: Saldo tidak mencukupi untuk penarikan
         "422":
           description: Validasi withdrawal gagal
@@ -424,7 +457,7 @@ paths:
           description: Token tidak valid atau tidak tersedia
         "404":
           description: Withdrawal tidak ditemukan
-        "409":
+        "422":
           description: Saldo tidak mencukupi untuk penarikan
         "422":
           description: Validasi withdrawal gagal
