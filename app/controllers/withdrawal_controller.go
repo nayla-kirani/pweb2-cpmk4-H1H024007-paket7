@@ -215,7 +215,7 @@ func (wc *WithdrawalController) Store(c fiber.Ctx) error {
 	if req.Nominal > saldo {
 		_ = tx.Rollback().Error
 
-		return resources.Failure(c, 409, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
+		return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 			"saldo_tersedia": saldo,
 			"nominal":        req.Nominal,
 		})
@@ -321,7 +321,7 @@ func (wc *WithdrawalController) Update(c fiber.Ctx) error {
 	if req.Nominal > saldo {
 		_ = tx.Rollback().Error
 
-		return resources.Failure(c, 409, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
+		return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 			"saldo_tersedia": saldo,
 			"nominal":        req.Nominal,
 		})
@@ -453,7 +453,7 @@ func (wc *WithdrawalController) Patch(c fiber.Ctx) error {
 		if newNominal > saldo {
 			_ = tx.Rollback().Error
 
-			return resources.Failure(c, 409, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
+			return resources.Failure(c, 422, "Saldo tidak mencukupi untuk penarikan", fiber.Map{
 				"saldo_tersedia": saldo,
 				"nominal":        newNominal,
 			})
