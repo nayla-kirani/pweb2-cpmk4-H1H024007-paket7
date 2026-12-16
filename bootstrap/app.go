@@ -4,6 +4,7 @@ import (
 	"pweb2-cpmk4-H1H024007-paket7/routes"
 
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/cors"
 	"gorm.io/gorm"
 )
 
@@ -11,6 +12,25 @@ func NewApp(db *gorm.DB) *fiber.App {
 	app := fiber.New(fiber.Config{
 		AppName: "Bank Sampah Digital API",
 	})
+
+	// Konfigurasi CORS.
+	app.Use(cors.New(cors.Config{
+		AllowOrigins: []string{"*"},
+		AllowMethods: []string{
+			"GET",
+			"POST",
+			"PUT",
+			"PATCH",
+			"DELETE",
+			"OPTIONS",
+		},
+		AllowHeaders: []string{
+			"Origin",
+			"Content-Type",
+			"Accept",
+			"Authorization",
+		},
+	}))
 
 	// Endpoint pemeriksaan API dan database.
 	app.Get("/health", func(c fiber.Ctx) error {

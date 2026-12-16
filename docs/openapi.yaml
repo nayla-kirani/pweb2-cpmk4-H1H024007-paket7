@@ -1,0 +1,539 @@
+openapi: 3.0.3
+info:
+  title: Bank Sampah Digital API
+  version: 1.0.0
+  description: |
+    Dokumentasi API Bank Sampah Digital berdasarkan route, request struct,
+    dan model pada proyek Paket 7. Seluruh endpoint menggunakan prefix /api/v1.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Server pengembangan lokal
+tags:
+  - name: Authentication
+  - name: Customers
+  - name: Waste Types
+  - name: Deposits
+  - name: Withdrawals
+security:
+  - BearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Registrasi pengguna
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: Pengguna berhasil didaftarkan
+        "400":
+          description: Data tidak valid
+        "409":
+          description: Email sudah digunakan
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login pengguna dan memperoleh access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Email atau password tidak sesuai
+  /auth/me:
+    get:
+      tags: [Authentication]
+      summary: Mendapatkan profil pengguna yang sedang login
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Profil pengguna
+        "401":
+          description: Token tidak valid atau tidak tersedia
+
+  /customers:
+    get:
+      tags: [Customers]
+      summary: Menampilkan daftar nasabah
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Daftar nasabah
+    post:
+      tags: [Customers]
+      summary: Menambahkan nasabah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerRequest"
+      responses:
+        "201":
+          description: Nasabah berhasil ditambahkan
+        "400":
+          description: Data tidak valid
+        "401":
+          description: Token tidak valid atau tidak tersedia
+  /customers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Customers]
+      summary: Menampilkan detail nasabah
+      security: []
+      responses:
+        "200":
+          description: Detail nasabah
+        "404":
+          description: Nasabah tidak ditemukan
+    put:
+      tags: [Customers]
+      summary: Memperbarui seluruh data nasabah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerRequest"
+      responses:
+        "200":
+          description: Nasabah berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Nasabah tidak ditemukan
+    patch:
+      tags: [Customers]
+      summary: Memperbarui sebagian data nasabah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerPatchRequest"
+      responses:
+        "200":
+          description: Nasabah berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Nasabah tidak ditemukan
+    delete:
+      tags: [Customers]
+      summary: Menghapus nasabah
+      responses:
+        "200":
+          description: Nasabah berhasil dihapus
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Nasabah tidak ditemukan
+  /customers/{id}/mutations:
+    get:
+      tags: [Customers]
+      summary: Menampilkan riwayat mutasi nasabah
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Riwayat mutasi dan saldo akhir
+        "404":
+          description: Nasabah tidak ditemukan
+
+  /waste-types:
+    get:
+      tags: [Waste Types]
+      summary: Menampilkan daftar jenis sampah
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Kata kunci pencarian nama jenis sampah
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Kolom pengurutan, misalnya harga_per_kg
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+      responses:
+        "200":
+          description: Daftar jenis sampah
+    post:
+      tags: [Waste Types]
+      summary: Menambahkan jenis sampah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WasteTypeRequest"
+      responses:
+        "201":
+          description: Jenis sampah berhasil ditambahkan
+        "400":
+          description: Data tidak valid
+        "401":
+          description: Token tidak valid atau tidak tersedia
+  /waste-types/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Waste Types]
+      summary: Menampilkan detail jenis sampah
+      security: []
+      responses:
+        "200":
+          description: Detail jenis sampah
+        "404":
+          description: Jenis sampah tidak ditemukan
+    put:
+      tags: [Waste Types]
+      summary: Memperbarui seluruh data jenis sampah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WasteTypeRequest"
+      responses:
+        "200":
+          description: Jenis sampah berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Jenis sampah tidak ditemukan
+    patch:
+      tags: [Waste Types]
+      summary: Memperbarui sebagian data jenis sampah
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WasteTypePatchRequest"
+      responses:
+        "200":
+          description: Jenis sampah berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Jenis sampah tidak ditemukan
+    delete:
+      tags: [Waste Types]
+      summary: Menghapus jenis sampah
+      responses:
+        "200":
+          description: Jenis sampah berhasil dihapus
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Jenis sampah tidak ditemukan
+
+  /deposits:
+    get:
+      tags: [Deposits]
+      summary: Menampilkan daftar transaksi deposit
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Daftar transaksi deposit
+    post:
+      tags: [Deposits]
+      summary: Menambahkan transaksi deposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositRequest"
+      responses:
+        "201":
+          description: Deposit berhasil ditambahkan
+        "400":
+          description: Data tidak valid
+        "401":
+          description: Token tidak valid atau tidak tersedia
+  /deposits/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Deposits]
+      summary: Menampilkan detail transaksi deposit
+      security: []
+      responses:
+        "200":
+          description: Detail transaksi deposit
+        "404":
+          description: Deposit tidak ditemukan
+    put:
+      tags: [Deposits]
+      summary: Memperbarui seluruh transaksi deposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositRequest"
+      responses:
+        "200":
+          description: Deposit berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Deposit tidak ditemukan
+    patch:
+      tags: [Deposits]
+      summary: Memperbarui sebagian transaksi deposit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositPatchRequest"
+      responses:
+        "200":
+          description: Deposit berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Deposit tidak ditemukan
+    delete:
+      tags: [Deposits]
+      summary: Menghapus transaksi deposit
+      responses:
+        "200":
+          description: Deposit berhasil dihapus
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Deposit tidak ditemukan
+
+  /withdrawals:
+    get:
+      tags: [Withdrawals]
+      summary: Menampilkan daftar transaksi withdrawal
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/PerPage"
+      responses:
+        "200":
+          description: Daftar transaksi withdrawal
+    post:
+      tags: [Withdrawals]
+      summary: Menambahkan transaksi withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalRequest"
+      responses:
+        "201":
+          description: Withdrawal berhasil ditambahkan
+        "400":
+          description: Data tidak valid atau saldo tidak mencukupi
+        "401":
+          description: Token tidak valid atau tidak tersedia
+  /withdrawals/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Withdrawals]
+      summary: Menampilkan detail transaksi withdrawal
+      security: []
+      responses:
+        "200":
+          description: Detail transaksi withdrawal
+        "404":
+          description: Withdrawal tidak ditemukan
+    put:
+      tags: [Withdrawals]
+      summary: Memperbarui seluruh transaksi withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalRequest"
+      responses:
+        "200":
+          description: Withdrawal berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Withdrawal tidak ditemukan
+    patch:
+      tags: [Withdrawals]
+      summary: Memperbarui sebagian transaksi withdrawal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalPatchRequest"
+      responses:
+        "200":
+          description: Withdrawal berhasil diperbarui
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Withdrawal tidak ditemukan
+    delete:
+      tags: [Withdrawals]
+      summary: Menghapus transaksi withdrawal
+      responses:
+        "200":
+          description: Withdrawal berhasil dihapus
+        "401":
+          description: Token tidak valid atau tidak tersedia
+        "404":
+          description: Withdrawal tidak ditemukan
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 10
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 150 }
+        password: { type: string, minLength: 8, maxLength: 72 }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 150 }
+        password: { type: string, maxLength: 72 }
+    LoginResponse:
+      type: object
+      description: Bentuk respons token mengikuti implementasi controller login.
+      properties:
+        access_token: { type: string }
+        token_type: { type: string, example: Bearer }
+    CustomerRequest:
+      type: object
+      required: [no_rekening, nama, no_hp]
+      properties:
+        no_rekening: { type: string, maxLength: 20 }
+        nama: { type: string, minLength: 2, maxLength: 120 }
+        alamat: { type: string, maxLength: 1000 }
+        no_hp: { type: string, minLength: 8, maxLength: 20 }
+    CustomerPatchRequest:
+      type: object
+      properties:
+        no_rekening: { type: string, maxLength: 20 }
+        nama: { type: string, minLength: 2, maxLength: 120 }
+        alamat: { type: string, maxLength: 1000 }
+        no_hp: { type: string, minLength: 8, maxLength: 20 }
+    WasteTypeRequest:
+      type: object
+      required: [nama, harga_per_kg]
+      properties:
+        nama: { type: string, minLength: 2, maxLength: 80 }
+        satuan: { type: string, maxLength: 10, default: kg }
+        harga_per_kg: { type: integer, format: int64, minimum: 1 }
+    WasteTypePatchRequest:
+      type: object
+      properties:
+        nama: { type: string, minLength: 2, maxLength: 80 }
+        satuan: { type: string, maxLength: 10 }
+        harga_per_kg: { type: integer, format: int64, minimum: 1 }
+    DepositRequest:
+      type: object
+      required: [customer_id, waste_type_id, berat_kg, tanggal]
+      properties:
+        customer_id: { type: integer, minimum: 1 }
+        waste_type_id: { type: integer, minimum: 1 }
+        berat_kg: { type: number, format: double, exclusiveMinimum: 0 }
+        tanggal: { type: string, format: date, example: "2026-12-16" }
+        keterangan: { type: string, maxLength: 1000 }
+    DepositPatchRequest:
+      type: object
+      properties:
+        customer_id: { type: integer, minimum: 1 }
+        waste_type_id: { type: integer, minimum: 1 }
+        berat_kg: { type: number, format: double, exclusiveMinimum: 0 }
+        tanggal: { type: string, format: date }
+        keterangan: { type: string, maxLength: 1000 }
+    WithdrawalRequest:
+      type: object
+      required: [customer_id, nominal, tanggal]
+      properties:
+        customer_id: { type: integer, minimum: 1 }
+        nominal: { type: integer, format: int64, minimum: 1 }
+        tanggal: { type: string, format: date, example: "2026-12-16" }
+        keterangan: { type: string, maxLength: 1000 }
+    WithdrawalPatchRequest:
+      type: object
+      properties:
+        customer_id: { type: integer, minimum: 1 }
+        nominal: { type: integer, format: int64, minimum: 1 }
+        tanggal: { type: string, format: date }
+        keterangan: { type: string, maxLength: 1000 }
