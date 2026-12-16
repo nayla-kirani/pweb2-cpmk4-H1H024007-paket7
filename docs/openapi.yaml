@@ -369,9 +369,13 @@ paths:
         "201":
           description: Withdrawal berhasil ditambahkan
         "400":
-          description: Data tidak valid atau saldo tidak mencukupi
+          description: Format request tidak valid
         "401":
           description: Token tidak valid atau tidak tersedia
+        "409":
+          description: Saldo tidak mencukupi untuk penarikan
+        "422":
+          description: Validasi withdrawal gagal
   /withdrawals/{id}:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -400,6 +404,10 @@ paths:
           description: Token tidak valid atau tidak tersedia
         "404":
           description: Withdrawal tidak ditemukan
+        "409":
+          description: Saldo tidak mencukupi untuk penarikan
+        "422":
+          description: Validasi withdrawal gagal
     patch:
       tags: [Withdrawals]
       summary: Memperbarui sebagian transaksi withdrawal
@@ -416,6 +424,10 @@ paths:
           description: Token tidak valid atau tidak tersedia
         "404":
           description: Withdrawal tidak ditemukan
+        "409":
+          description: Saldo tidak mencukupi untuk penarikan
+        "422":
+          description: Validasi withdrawal gagal
     delete:
       tags: [Withdrawals]
       summary: Menghapus transaksi withdrawal
