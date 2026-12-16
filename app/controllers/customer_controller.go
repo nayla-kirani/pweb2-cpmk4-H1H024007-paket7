@@ -242,9 +242,24 @@ func (cc *CustomerController) Show(c fiber.Ctx) error {
 		)
 	}
 
+	saldo, err := getCustomerBalance(cc.DB, customer.ID)
+	if err != nil {
+		return resources.Failure(
+			c, 500, "Gagal menghitung saldo nasabah", nil,
+		)
+	}
+
+	detail := struct {
+		models.Customer
+		Saldo int64 `json:"saldo"`
+	}{
+		Customer: customer,
+		Saldo:    saldo,
+	}
+
 	return resources.Success(
 		c, 200, "Detail nasabah berhasil diambil",
-		customer, nil,
+		detail, nil,
 	)
 }
 
