@@ -58,8 +58,8 @@ func TestJWTValidToken(t *testing.T) {
 
 	claims := jwt.MapClaims{
 		"user_id": 7,
-		"email": "test@example.com",
-		"exp": time.Now().Add(time.Hour).Unix(),
+		"email":   "test@example.com",
+		"exp":     time.Now().Add(time.Hour).Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
