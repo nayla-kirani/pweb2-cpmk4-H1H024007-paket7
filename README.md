@@ -20,7 +20,8 @@ Proyek ini dibuat untuk memenuhi tugas Pemrograman Web II CPMK 4 Paket 7.
 | Go             | Bahasa pemrograman backend |
 | Fiber v3       | Framework REST API         |
 | GORM           | Object Relational Mapping  |
-| MySQL          | Database                   |
+| MySQL          | Database utama             |
+| SQLite         | Database untuk pengujian   |
 | JWT            | Autentikasi pengguna       |
 | bcrypt         | Password hashing           |
 | Validator      | Validasi data request      |
@@ -60,6 +61,11 @@ pweb2-cpmk4-H1H024007-paket7/
 ├── database/
 │   ├── migrations/
 │   └── seeders/
+├── docs/
+│   ├── screenshots/
+│   ├── Bank-Sampah-Digital-Postman-Collection.json
+│   ├── openapi.yaml
+│   └── testing-results.md
 ├── routes/
 │   └── api.go
 ├── .env.example
@@ -88,8 +94,7 @@ pweb2-cpmk4-H1H024007-paket7/
 - Setiap deposit terhubung dengan satu customer dan satu waste type.
 - Setiap withdrawal terhubung dengan satu customer.
 
-Relasi menggunakan foreign key dengan aturan
-ON UPDATE CASCADE dan ON DELETE RESTRICT.
+Relasi menggunakan foreign key dengan aturan ON UPDATE CASCADE dan ON DELETE RESTRICT.
 
 ## Instalasi dan Konfigurasi
 
@@ -108,7 +113,7 @@ go mod download
 
 ### 3. Konfigurasi Environment
 
-Salin file .env.example menjadi .env.
+Salin file `.env.example` menjadi `.env`.
 
 Untuk Windows PowerShell:
 
@@ -133,8 +138,7 @@ JWT_SECRET=change_this_to_a_secure_random_secret
 JWT_EXPIRE_HOURS=24
 ```
 
-Gunakan JWT secret yang kuat dan unik.
-Jangan mengunggah file .env ke GitHub.
+Gunakan JWT secret yang kuat dan unik. Jangan mengunggah file `.env` ke GitHub.
 
 ### 4. Persiapan Database
 
@@ -151,8 +155,7 @@ go run . migrate:fresh
 go run . seed
 ```
 
-Perhatian: migrate:fresh hanya digunakan pada database
-pengembangan karena dapat menghapus data yang sudah ada.
+**Perhatian:** `migrate:fresh` hanya digunakan pada database pengembangan karena dapat menghapus data yang sudah ada.
 
 ### 5. Menjalankan Aplikasi
 
@@ -226,15 +229,13 @@ http://localhost:3000/api/v1
 | ------ | ------------------------ | ----- |
 | GET    | /customers/:id/mutations | Tidak |
 
-Total endpoint: 28.
+**Total endpoint: 28.**
 
 ## JWT Authentication
 
-Lakukan login melalui endpoint POST /auth/login
-untuk memperoleh token.
+Lakukan login melalui endpoint `POST /auth/login` untuk memperoleh token.
 
-Gunakan token pada header request yang membutuhkan
-autentikasi:
+Gunakan token pada header request yang membutuhkan autentikasi:
 
 ```http
 Authorization: Bearer <JWT_TOKEN>
@@ -244,8 +245,7 @@ Authorization: Bearer <JWT_TOKEN>
 
 ### Perhitungan Deposit
 
-Total deposit dihitung secara otomatis berdasarkan
-berat sampah dan harga per kilogram.
+Total deposit dihitung secara otomatis berdasarkan berat sampah dan harga per kilogram.
 
 ```text
 Total Deposit = Berat Sampah × Harga per Kg
@@ -273,14 +273,11 @@ Total withdrawal = Rp5.000
 Saldo akhir      = Rp20.000
 ```
 
-Sistem melakukan validasi saldo sebelum transaksi
-penarikan diproses.
+Sistem melakukan validasi saldo sebelum transaksi penarikan diproses. Penarikan yang melebihi saldo tersedia akan ditolak dengan respons HTTP 409 Conflict.
 
 ### Riwayat Mutasi
 
-Riwayat mutasi menampilkan transaksi deposit sebagai
-kredit dan transaksi withdrawal sebagai debit,
-disertai saldo berjalan nasabah.
+Riwayat mutasi menampilkan transaksi deposit sebagai kredit dan transaksi withdrawal sebagai debit, disertai saldo berjalan nasabah.
 
 ## Pagination, Search, dan Sorting
 
@@ -310,21 +307,26 @@ GET /api/v1/customers/2/mutations?page=1&per_page=10
 
 ## Standar HTTP Status Code
 
-| Status                    | Keterangan                  |
-| ------------------------- | --------------------------- |
-| 200 OK                    | Request berhasil            |
-| 201 Created               | Data berhasil dibuat        |
-| 204 No Content            | Data berhasil dihapus       |
-| 400 Bad Request           | Format request tidak valid  |
-| 401 Unauthorized          | Autentikasi tidak valid     |
-| 404 Not Found             | Data tidak ditemukan        |
-| 409 Conflict              | Konflik atau duplikasi data |
-| 422 Unprocessable Entity  | Validasi gagal              |
-| 500 Internal Server Error | Kesalahan internal server   |
+| Status                    | Keterangan                                     |
+| ------------------------- | ---------------------------------------------- |
+| 200 OK                    | Request berhasil                               |
+| 201 Created               | Data berhasil dibuat                           |
+| 204 No Content            | Data berhasil dihapus                          |
+| 400 Bad Request           | Format request tidak valid                     |
+| 401 Unauthorized          | Autentikasi tidak valid                        |
+| 404 Not Found             | Data tidak ditemukan                           |
+| 409 Conflict              | Konflik, duplikasi, atau saldo tidak mencukupi |
+| 422 Unprocessable Entity  | Validasi gagal                                 |
+| 500 Internal Server Error | Kesalahan internal server                      |
 
 ## Bukti Pengujian
 
-Dokumentasi hasil pengujian Postman dan tangkapan layar dapat dilihat pada [docs/testing-results.md](docs/testing-results.md).
+Dokumentasi hasil pengujian Postman dan tangkapan layar tersedia pada:
+
+- [Dokumentasi hasil pengujian](docs/testing-results.md)
+- [Bukti screenshot Postman](docs/screenshots/README.md)
+- [Postman Collection](docs/Bank-Sampah-Digital-Postman-Collection.json)
+- [Dokumentasi OpenAPI](docs/openapi.yaml)
 
 ## Pengujian API
 
@@ -338,7 +340,7 @@ Pengujian manual dilakukan menggunakan Postman.
 | CRUD jenis sampah                 | Berhasil         |
 | CRUD deposit                      | Berhasil         |
 | CRUD withdrawal                   | Berhasil         |
-| Penarikan melebihi saldo          | Ditolak          |
+| Penarikan melebihi saldo          | 409 Conflict     |
 | Perhitungan total deposit         | Berhasil         |
 | Perhitungan saldo nasabah         | Berhasil         |
 | Riwayat mutasi nasabah            | Berhasil         |
@@ -350,19 +352,32 @@ Pengujian manual dilakukan menggunakan Postman.
 Pengujian otomatis dilakukan menggunakan Go Testing Framework dengan menjalankan perintah:
 
 ```bash
-go test ./... -v
+go test -count=1 ./... -v
 ```
 
-Pengujian otomatis pada package controllers mencakup enam skenario, yaitu:
+Pengujian mencakup beberapa package aplikasi, yaitu:
 
-1. Perhitungan total deposit.
-2. Perhitungan total deposit dengan berat desimal.
-3. Validasi ID deposit yang valid.
-4. Validasi ID deposit yang tidak valid.
-5. Validasi ID withdrawal yang valid.
-6. Validasi ID withdrawal yang tidak valid.
+1. **Controllers:** pengujian perhitungan deposit dan validasi ID transaksi.
+2. **Middleware:** pengujian autentikasi JWT, termasuk token valid, tidak valid, tanpa token, dan secret yang tidak tersedia.
+3. **Models:** pengujian nama tabel, relasi antarmodel, dan keamanan penyimpanan password.
+4. **Requests:** pengujian validasi data withdrawal dan withdrawal patch.
+5. **Resources:** pengujian format respons berhasil dan gagal.
+6. **Bootstrap:** pengujian inisialisasi aplikasi, health endpoint, dan CORS.
+7. **Config:** pengujian konfigurasi koneksi database.
+8. **Migrations:** pengujian pembuatan tabel database.
+9. **Seeders:** pengujian pengisian data awal dan idempotensi.
+10. **Routes:** pengujian perlindungan endpoint menggunakan JWT.
 
-Seluruh enam skenario pengujian berhasil dijalankan dengan status PASS. Package lainnya berhasil diproses tanpa kesalahan kompilasi.
+Seluruh pengujian otomatis berhasil dijalankan dengan status PASS.
+
+Pemeriksaan tambahan dilakukan menggunakan perintah:
+
+```bash
+go vet ./...
+go build ./...
+```
+
+Kedua pemeriksaan berhasil dijalankan tanpa kesalahan.
 
 ## Repository
 
