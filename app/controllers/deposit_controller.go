@@ -58,6 +58,46 @@ func (dc *DepositController) Index(c fiber.Ctx) error {
 
 	query := dc.DB.Model(&models.Deposit{})
 
+	// Filter berdasarkan ID nasabah.
+	customerID := strings.TrimSpace(c.Query("customer_id"))
+	if customerID != "" {
+		value, parseErr := strconv.ParseUint(customerID, 10, 64)
+		if parseErr != nil || value == 0 {
+			return resources.Failure(c, 422, "ID nasabah pada filter tidak valid", nil)
+		}
+		query = query.Where("customer_id = ?", value)
+	}
+
+	// Filter tanggal menggunakan format YYYY-MM-DD.
+	dari := strings.TrimSpace(c.Query("dari"))
+	sampai := strings.TrimSpace(c.Query("sampai"))
+	var tanggalDari, tanggalSampai time.Time
+
+	if dari != "" {
+		tanggalDari, err = time.Parse("2006-01-02", dari)
+		if err != nil {
+			return resources.Failure(c, 422, "Format parameter dari harus YYYY-MM-DD", nil)
+		}
+	}
+
+	if sampai != "" {
+		tanggalSampai, err = time.Parse("2006-01-02", sampai)
+		if err != nil {
+			return resources.Failure(c, 422, "Format parameter sampai harus YYYY-MM-DD", nil)
+		}
+	}
+
+	if dari != "" && sampai != "" && tanggalDari.After(tanggalSampai) {
+		return resources.Failure(c, 422, "Tanggal dari tidak boleh melewati tanggal sampai", nil)
+	}
+
+	if dari != "" {
+		query = query.Where("tanggal >= ?", tanggalDari)
+	}
+	if sampai != "" {
+		query = query.Where("tanggal <= ?", tanggalSampai)
+	}
+
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
 		return resources.Failure(c, 500, "Gagal menghitung transaksi deposit", nil)
